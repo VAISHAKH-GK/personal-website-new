@@ -7,11 +7,12 @@ import DarkModeToggle from './DarkModeToggle.astro';
 <header>
 	<nav>
 		<h2><a href="/">{SITE_TITLE}</a></h2>
-		<button class="hamburger" aria-label="Toggle menu" aria-expanded="false">
+		<button class="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="menu">
 			<span></span>
 			<span></span>
 			<span></span>
 		</button>
+		<div class="menu" id="menu">
 		<div class="internal-links">
 			<HeaderLink href="/">Home</HeaderLink>
 			<HeaderLink href="/projects">Projects</HeaderLink>
@@ -19,9 +20,8 @@ import DarkModeToggle from './DarkModeToggle.astro';
 			<HeaderLink href="/wiki">Wiki</HeaderLink>
 			<HeaderLink href="/about">About</HeaderLink>
 		</div>
-		<DarkModeToggle />
 		<div class="social-links">
-			<a href="https://discordapp.com/users/7877004908161925">
+			<a href="https://discordapp.com/users/787700490816192523">
 				<span class="sr-only">View Discord</span>
 			<svg viewBox="0 0 16 16" aria-hidden="true" width="32" height="32">
 				<path 
@@ -56,198 +56,52 @@ import DarkModeToggle from './DarkModeToggle.astro';
 				>
 			</a>
 		</div>
+		</div>
+		<DarkModeToggle />
 	</nav>
 </header>
 <style>
-	header {
-		margin: 0;
-		padding: 0 1em;
-		background: var(--bg-primary);
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-		min-height: 60px;
-		transition: background-color 0.3s, box-shadow 0.3s;
-	}
+	header { padding: 0 1rem; background: var(--bg-primary); box-shadow: 0 2px 8px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 100; padding-top: env(safe-area-inset-top, 0px); }
+	nav { display: flex; align-items: center; gap: 0.75rem; min-height: 60px; }
+	h2 { margin: 0 auto 0 0; font-size: 1rem; white-space: nowrap; }
+	h2 a { text-decoration: none; }
+	.menu { display: contents; }
+	.internal-links { order: 1; display: flex; gap: 0.25rem; margin-right: auto; }
+	nav :global(#theme-toggle) { order: 2; }
+	.social-links { order: 3; display: flex; }
+	nav a { color: var(--text-primary); text-decoration: none; padding: 0.9rem 0.5rem; border-bottom: 4px solid transparent; }
+	nav a.active { border-bottom-color: var(--accent); }
+	.social-links a { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; }
+	.social-links svg { width: 26px; height: 26px; }
+	.hamburger { display: none; order: 4; flex-direction: column; justify-content: center; align-items: center; gap: 5px; width: 44px; height: 44px; background: none; border: 0; cursor: pointer; }
+	.hamburger span { width: 24px; height: 3px; border-radius: 2px; background: rgb(var(--black)); transition: transform 0.2s, opacity 0.2s; }
+	.hamburger[aria-expanded="true"] span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+	.hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+	.hamburger[aria-expanded="true"] span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
 
-	:global(.dark) header {
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-	}
-	h2 {
-		margin: 0;
-		font-size: 1em;
-	}
-
-	h2 a,
-	h2 a.active {
-		text-decoration: none;
-	}
-	nav {
-		display: grid;
-		grid-template-columns: 1fr auto auto 1fr;
-		align-items: center;
-		min-height: 60px;
-		gap: 1rem;
-	}
-
-	nav h2 {
-		justify-self: start;
-	}
-
-	.internal-links {
-		justify-self: center;
-		display: flex;
-		gap: 0.5rem;
-	}
-
-	.social-links {
-		justify-self: end;
-	}
-	nav a {
-		padding: 1em 0.5em;
-		color: var(--text-primary);
-		border-bottom: 4px solid transparent;
-		text-decoration: none;
-		transition: color 0.3s;
-	}
-	nav a.active {
-		text-decoration: none;
-		border-bottom-color: var(--accent);
-	}
-	.social-links,
-	.social-links a {
-		display: flex;
-	}
-
-	/* Hamburger menu button */
-	.hamburger {
-		display: none;
-		flex-direction: column;
-		gap: 4px;
-		background: none;
-		border: none;
-		cursor: pointer;
-		padding: 0.5em;
-		z-index: 1000;
-	}
-
-	.hamburger span {
-		display: block;
-		width: 25px;
-		height: 3px;
-		background-color: rgb(var(--black));
-		transition: all 0.3s ease;
-		border-radius: 2px;
-	}
-
-	.hamburger[aria-expanded="true"] span:nth-child(1) {
-		transform: rotate(45deg) translate(5px, 5px);
-	}
-
-	.hamburger[aria-expanded="true"] span:nth-child(2) {
-		opacity: 0;
-	}
-
-	.hamburger[aria-expanded="true"] span:nth-child(3) {
-		transform: rotate(-45deg) translate(7px, -6px);
-	}
-
-	/* Mobile: 320px - 767px */
-	@media (max-width: 767px) {
-		header {
-			min-height: 60px;
-		}
-
-		nav {
-			min-height: 60px;
-			grid-template-columns: 1fr auto auto;
-			gap: 0.5rem;
-		}
-
-		nav h2 {
-			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			max-width: calc(100vw - 140px);
-		}
-
-		.hamburger {
-			display: flex;
-			min-height: 44px;
-			min-width: 44px;
-			align-items: center;
-			justify-content: center;
-			order: 3;
-		}
-
-		nav :global(#theme-toggle) {
-			order: 2;
-		}
-
-		.internal-links {
-			position: fixed;
-			top: 60px;
-			left: 0;
-			right: 0;
-			background: var(--bg-primary);
-			flex-direction: column;
-			padding: 1rem 0;
-			box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
-			transform: translateY(-100%);
-			opacity: 0;
-			visibility: hidden;
-			transition: all 0.3s ease;
-			z-index: 999;
-		}
-
-		.internal-links.open {
-			transform: translateY(0);
-			opacity: 1;
-			visibility: visible;
-		}
-
-		.internal-links a {
-			padding: 1em 2em;
-			border-bottom: none;
-			border-left: 4px solid transparent;
-			width: 100%;
-			display: block;
-		}
-
-		.internal-links a:hover,
-		.internal-links a.active {
-			border-left-color: var(--accent);
-			border-bottom-color: transparent;
-			background: rgb(var(--gray-light));
-		}
-
-		.social-links {
-			display: none;
-		}
+	@media (max-width: 1023px) {
+		.hamburger { display: flex; }
+		.menu { display: none; position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 60px); overflow-y: auto; background: var(--bg-primary); box-shadow: 0 8px 12px rgba(0,0,0,0.25); }
+		.menu.open { display: block; }
+		.internal-links { flex-direction: column; gap: 0; }
+		.internal-links a { display: block; padding: 0.85rem 1.5rem; border-bottom: 0; border-left: 4px solid transparent; }
+		.internal-links a.active { border-left-color: var(--accent); background: var(--bg-secondary); }
+		.social-links { justify-content: space-around; padding: 0.75rem 1rem; border-top: 1px solid var(--border-color); }
 	}
 </style>
 
 <script>
-	const hamburger = document.querySelector('.hamburger');
-	const nav = document.querySelector('.internal-links');
-
-	hamburger?.addEventListener('click', () => {
-		const isOpen = hamburger.getAttribute('aria-expanded') === 'true';
-		hamburger.setAttribute('aria-expanded', String(!isOpen));
-		nav?.classList.toggle('open');
-	});
-
-	// Close menu when clicking outside
+	const button = document.querySelector('.hamburger');
+	const menu = document.querySelector('.menu');
+	const setOpen = (open: boolean) => {
+		button?.setAttribute('aria-expanded', String(open));
+		menu?.classList.toggle('open', open);
+	};
+	button?.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
 	document.addEventListener('click', (e) => {
-		if (!hamburger?.contains(e.target as Node) && !nav?.contains(e.target as Node)) {
-			hamburger?.setAttribute('aria-expanded', 'false');
-			nav?.classList.remove('open');
-		}
+		const t = e.target as Node;
+		if (!button?.contains(t) && !menu?.contains(t)) setOpen(false);
 	});
-
-	// Close menu when navigating
-	nav?.querySelectorAll('a').forEach(link => {
-		link.addEventListener('click', () => {
-			hamburger?.setAttribute('aria-expanded', 'false');
-			nav?.classList.remove('open');
-		});
-	});
+	document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+	menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
 </script>

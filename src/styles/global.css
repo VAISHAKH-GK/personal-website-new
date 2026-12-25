@@ -212,3 +212,13 @@ hr {
 	/* added line to stop words getting smushed together (as they go onto separate lines and some screen readers do not understand line feeds as a space */
 	white-space: nowrap;
 }
+
+/* Mobile fixes */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 76px; }
+*, *::before, *::after { box-sizing: border-box; }
+pre { max-width: 100%; overflow-x: auto; }
+@media (max-width: 767px) {
+	main { width: 100%; }
+	table { display: block; overflow-x: auto; }
+	footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)) !important; }
+}
