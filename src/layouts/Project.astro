@@ -50,13 +50,9 @@ if (isPreviousVersion && currentVersion) {
 }
 
 const categoryLabels = {
-	'aws-security': 'AWS Security',
-	'aws-infra': 'AWS Infrastructure',
-	'homelab': 'Homelab',
-	'ai-tools': 'AI & Automation',
-	'local-dev': 'Local Development',
-	'aws-ai': 'AWS AI/ML',
-	'frontend-development': 'Frontend Development'
+	security: 'Security',
+	systems: 'Systems',
+	backend: 'Backend and web',
 };
 ---
 <html lang="en">
@@ -240,6 +236,7 @@ const categoryLabels = {
 				color: var(--accent);
 			}
 
+			.status.prototype,
 			.status.in-development {
 				color: #d97706;
 			}

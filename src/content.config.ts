@@ -23,9 +23,10 @@ const projects = defineCollection({
 		z.object({
 			title: z.string(),
 			description: z.string(),
-			category: z.enum(['aws-security', 'aws-infra', 'homelab', 'ai-tools', 'local-dev', 'aws-ai', 'frontend-development']),
+			category: z.enum(['security', 'systems', 'backend']),
 			tags: z.array(z.string()),
-			status: z.enum(['in-development', 'launched', 'archived']).default('launched'),
+			featured: z.boolean().default(true),
+			status: z.enum(['in-development', 'prototype', 'launched', 'archived']).default('launched'),
 			version: z.string().optional(),
 			// Versioning fields
 			versionStatus: z.enum(['current', 'previous']).default('current'),
