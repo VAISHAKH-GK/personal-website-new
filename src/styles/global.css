@@ -5,17 +5,19 @@
  */
 
 :root {
-	--accent: #4a6741;
-	--accent-dark: #3a5231;
+	--accent: #c8102e;
+	--accent-dark: #9b0c23;
+	--accent-text: #c8102e;
+	--accent-soft: rgba(200, 16, 46, 0.08);
 	--black: 15, 18, 25;
-	--gray: 96, 115, 159;
-	--gray-light: 229, 233, 240;
-	--gray-dark: 34, 41, 57;
+	--gray: 122, 100, 104;
+	--gray-light: 242, 223, 220;
+	--gray-dark: 52, 38, 42;
 	--gray-gradient: transparent, transparent;
 
 	/* Light mode colors */
-	--bg-primary: #ffffff;
-	--bg-secondary: #f7fafc;
+	--bg-primary: #fffaf8;
+	--bg-secondary: #fcefec;
 	--text-primary: rgb(var(--gray-dark));
 	--text-secondary: rgb(var(--gray));
 	--border-color: rgb(var(--gray-light));
@@ -45,14 +47,17 @@
 
 :root.dark {
 	--black: 240, 245, 250;
-	--gray: 140, 150, 140;
-	--gray-light: 50, 60, 50;
-	--gray-dark: 220, 230, 220;
+	--gray: 184, 164, 167;
+	--gray-light: 66, 49, 53;
+	--gray-dark: 238, 226, 226;
+	--accent: #c8102e;
+	--accent-text: #ff8f9b;
+	--accent-soft: rgba(255, 143, 155, 0.12);
 	--gray-gradient: transparent, transparent;
 
 	/* Dark mode colors - black/grey/forest green */
-	--bg-primary: #0f1410;
-	--bg-secondary: #1a211a;
+	--bg-primary: #181314;
+	--bg-secondary: #231b1d;
 	--text-primary: rgb(var(--gray-dark));
 	--text-secondary: rgb(var(--gray));
 	--border-color: rgb(var(--gray-light));
@@ -62,7 +67,7 @@
 		rgba(0, 0, 0, 0.4);
 }
 body {
-	font-family: "JetBrains Mono", monospace;
+	font-family: "Maple Mono", ui-monospace, monospace;
 	margin: 0;
 	padding: 0;
 	text-align: left;
@@ -116,10 +121,11 @@ b {
 	font-weight: 700;
 }
 a {
-	color: var(--accent);
+	color: var(--accent-text);
+	text-underline-offset: 3px;
 }
 a:hover {
-	color: var(--accent);
+	color: var(--accent-text);
 }
 p {
 	margin-bottom: 0.75em;
@@ -146,12 +152,12 @@ code {
 	padding: 2px 5px;
 	background-color: var(--bg-secondary);
 	border-radius: 2px;
-	font-family: "JetBrains Mono", monospace;
+	font-family: "Maple Mono", ui-monospace, monospace;
 }
 pre {
 	padding: 1.2em;
 	border-radius: 8px;
-	font-family: "JetBrains Mono", monospace;
+	font-family: "Maple Mono", ui-monospace, monospace;
 	background-color: var(--bg-secondary);
 }
 pre > code {
@@ -222,3 +228,13 @@ pre { max-width: 100%; overflow-x: auto; }
 	table { display: block; overflow-x: auto; }
 	footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)) !important; }
 }
+
+::selection { background: var(--accent); color: white; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+
+/* Liverpool-inspired details: red, gold and teal */
+:root { --gold: #f6c945; --teal: #00857e; }
+:root.dark { --teal: #3fd0c7; }
+header { border-top: 4px solid var(--accent); }
+main h2 { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+:focus-visible { outline-color: var(--teal); }

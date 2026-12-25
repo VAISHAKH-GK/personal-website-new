@@ -78,7 +78,7 @@ const hasEntries = entries && entries.length > 0;
 
 	.changelog-entry.latest {
 		border-left-color: var(--accent);
-		background: rgba(74, 103, 65, 0.05);
+		background: var(--accent-soft);
 	}
 
 	.entry-header {
@@ -110,12 +110,12 @@ const hasEntries = entries && entries.length > 0;
 	}
 
 	.changelog-entry:not(.latest) .commit-badge {
-		background: rgba(74, 103, 65, 0.2);
+		background: var(--accent-soft);
 		color: var(--accent-dark);
 	}
 
 	.changelog-entry:not(.latest) .commit-link:hover .commit-badge {
-		background: rgba(74, 103, 65, 0.35);
+		background: var(--accent-soft);
 	}
 
 	.repo-name {
@@ -157,11 +157,11 @@ const hasEntries = entries && entries.length > 0;
 
 	/* Dark mode adjustments */
 	:global(.dark) .changelog-entry.latest {
-		background: rgba(74, 103, 65, 0.1);
+		background: var(--accent-soft);
 	}
 
 	:global(.dark) .changelog-entry:not(.latest) .commit-badge {
-		background: rgba(74, 103, 65, 0.3);
+		background: var(--accent-soft);
 		color: var(--accent);
 	}
 
