@@ -1,24 +1,9 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
-import FormattedDate from '../../components/FormattedDate.astro';
 import Header from '../../components/Header.astro';
 import { SITE_TITLE } from '../../consts';
-
-const wikiPages = (await getCollection('wiki')).sort(
-	(a, b) => b.data.updatedDate.valueOf() - a.data.updatedDate.valueOf(),
-);
-
-// Group by category
-const pagesByCategory = wikiPages.reduce((acc, page) => {
-	const category = page.data.category;
-	if (!acc[category]) {
-		acc[category] = [];
-	}
-	acc[category].push(page);
-	return acc;
-}, {} as Record<string, typeof wikiPages>);
+import { wikis } from '../../lib/wikis';
 ---
 
 <!doctype html>
@@ -36,8 +21,8 @@ const pagesByCategory = wikiPages.reduce((acc, page) => {
 				margin-bottom: var(--space-xl);
 			}
 			.category-title {
-				color: rgb(var(--accent));
-				border-bottom: 2px solid rgb(var(--accent));
+				color: var(--accent-text);
+				border-bottom: 2px solid var(--accent-text);
 				padding-bottom: 0.5rem;
 				margin-bottom: 1rem;
 			}
@@ -49,7 +34,7 @@ const pagesByCategory = wikiPages.reduce((acc, page) => {
 			ul li {
 				margin-bottom: 1rem;
 				padding: 1rem;
-				background: rgb(var(--gray-light));
+				background: var(--bg-secondary);
 				border-radius: 8px;
 				transition: 0.2s ease;
 			}
@@ -83,7 +68,7 @@ const pagesByCategory = wikiPages.reduce((acc, page) => {
 				font-size: 0.8rem;
 			}
 			ul li a:hover .title {
-				color: rgb(var(--accent));
+				color: var(--accent-text);
 			}
 			/* Mobile: 320px - 767px */
 			@media (max-width: 767px) {
@@ -112,36 +97,19 @@ const pagesByCategory = wikiPages.reduce((acc, page) => {
                         else I happen to be exploring.
                     </p>
                 </div>
-				{wikiPages.length === 0 ? (
-					<p>No wiki pages yet. Documentation coming soon!</p>
+				{wikis.length === 0 ? (
+					<p>No wiki pages yet.</p>
 				) : (
-					<>
-						{Object.entries(pagesByCategory).map(([category, pages]) => (
-							<div class="category-section">
-								<h2 class="category-title">{category}</h2>
-								<ul>
-									{pages.map((page) => (
-										<li>
-											<a href={`/wiki/${page.id}/`}>
-												<h3 class="title">{page.data.title}</h3>
-												<p>{page.data.description}</p>
-												<div class="meta">
-													Updated: <FormattedDate date={page.data.updatedDate} />
-												</div>
-												{page.data.tags && page.data.tags.length > 0 && (
-													<div class="tags">
-														{page.data.tags.map((tag) => (
-															<span class="tag">{tag}</span>
-														))}
-													</div>
-												)}
-											</a>
-										</li>
-									))}
-								</ul>
-							</div>
+					<ul>
+						{wikis.map((wiki) => (
+							<li>
+								<a href={`/wiki/${wiki.slug}/`}>
+									<h3 class="title">{wiki.title}</h3>
+									<p>{wiki.description}</p>
+								</a>
+							</li>
 						))}
-					</>
+					</ul>
 				)}
 			</section>
 		</main>

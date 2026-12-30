@@ -58,18 +58,4 @@ const projects = defineCollection({
 		}),
 });
 
-const wiki = defineCollection({
-	// Load Markdown and MDX files in the `src/content/wiki/` directory.
-	loader: glob({ base: './src/content/wiki', pattern: '**/*.{md,mdx}' }),
-	schema: ({ image }: { image: any }) =>
-		z.object({
-			title: z.string(),
-			description: z.string(),
-			category: z.string(),
-			tags: z.array(z.string()).optional(),
-			updatedDate: z.coerce.date(),
-			heroImage: image().optional(),
-		}),
-});
-
-export const collections = { blog, projects, wiki };
+export const collections = { blog, projects };

@@ -1,0 +1,135 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import Header from '../../components/Header.astro';
+import { SITE_TITLE } from '../../consts';
+import { wikis } from '../../lib/wikis';
+
+export function getStaticPaths() {
+	return wikis.map((wiki) => ({ params: { slug: wiki.slug }, props: { wiki } }));
+}
+const { wiki } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`${wiki.title} | ${SITE_TITLE}`} description={wiki.description} />
+		<style>
+			main { width: min(1100px, 100%); }
+			.layout { display: flex; gap: 2rem; align-items: flex-start; }
+			article { flex: 1; min-width: 0; overflow-wrap: break-word; }
+			aside { width: 240px; flex-shrink: 0; font-size: 0.85rem; }
+			aside :global(ul) { list-style: none; margin: 0; padding-left: 0.75rem; }
+			aside :global(a) { display: block; padding: 0.35rem 0; text-decoration: none; }
+			aside :global([aria-current]) { font-weight: 700; text-decoration: underline; }
+			article :global(img) { max-width: 100%; }
+			article :global(pre) { overflow-x: auto; padding: 1rem; border-radius: 8px; background: var(--bg-secondary); }
+			article :global(table) { display: block; overflow-x: auto; border-collapse: collapse; }
+			article :global(td), article :global(th) { border: 1px solid var(--border-color); padding: 0.4rem 0.75rem; }
+			aside :global(span) { display: block; padding: 0.35rem 0; font-weight: 700; }
+			aside :global(ul ul) { border-left: 1px solid var(--border-color); margin-left: 0.15rem; }
+			article :global(:is(h1, h2, h3, h4, h5, h6)) { line-height: 1.3; margin: 1.75rem 0 0.75rem; }
+			article :global(h1) { font-size: 1.8rem; margin-top: 2.5rem; padding-bottom: 0.35rem; border-bottom: 2px solid var(--accent); }
+			article :global(h2) { font-size: 1.4rem; }
+			article :global(h3) { font-size: 1.15rem; padding-left: 0.6rem; border-left: 4px solid var(--accent); }
+			article :global(:is(h4, h5, h6)) { font-size: 1rem; color: var(--accent-text); }
+			article :global(:is(h1, h2, h3, h4, h5) + :is(h2, h3, h4, h5, h6)) { margin-top: 1rem; }
+			article :global(.task-list-item) { list-style: none; margin-left: -1.25rem; }
+			article :global(.task-list-item input) { accent-color: var(--accent); margin-right: 0.25rem; }
+			article :global(> :first-child) { margin-top: 0; }
+			article :global(pre code) { background: none; padding: 0; }
+			article :global(:is(.hljs-comment, .hljs-quote)) { color: rgb(var(--gray)); font-style: italic; }
+			article :global(:is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in)) { color: var(--accent-text); }
+			article :global(:is(.hljs-string, .hljs-regexp, .hljs-addition)) { color: #2f7d4f; }
+			article :global(:is(.hljs-number, .hljs-literal, .hljs-variable, .hljs-attr)) { color: #8a5a00; }
+			article :global(:is(.hljs-title, .hljs-section, .hljs-meta)) { color: #2563a8; }
+			:global(.dark) article :global(:is(.hljs-string, .hljs-regexp, .hljs-addition)) { color: #8fd3a5; }
+			:global(.dark) article :global(:is(.hljs-number, .hljs-literal, .hljs-variable, .hljs-attr)) { color: #e8c275; }
+			:global(.dark) article :global(:is(.hljs-title, .hljs-section, .hljs-meta)) { color: #8ec5ff; }
+			@media (max-width: 767px) { .layout { flex-direction: column; } aside, article { width: 100%; } }
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<p><a href="/wiki/">← Wiki</a> · <a id="source" href={wiki.link}>View on GitHub</a></p>
+			<div class="layout" id="wiki" data-link={wiki.link}>
+				{wiki.filetree && (
+					<aside><details id="files"><summary>Files</summary><div id="tree">Loading…</div></details></aside>
+				)}
+				<article id="content" aria-live="polite">Loading notes…</article>
+			</div>
+		</main>
+		<Footer />
+		<script>
+			import { renderOrg } from '../../lib/org';
+			import { buildTree, type Node } from '../../lib/tree';
+
+			const root = document.getElementById('wiki')!;
+			const content = document.getElementById('content')!;
+			const [, owner, name, branch = 'HEAD'] =
+				root.dataset.link!.match(/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?(?:\/tree\/([^/]+))?\/?$/) ?? [];
+			const repo = {
+				raw: `https://raw.githubusercontent.com/${owner}/${name}/${branch}`,
+				blob: `https://github.com/${owner}/${name}/blob/${branch}`,
+			};
+
+			// GitHub allows 60 API calls an hour per visitor, so keep the file list for 5 minutes
+			async function listFiles(): Promise<string[] | null> {
+				const key = `wiki:${owner}/${name}/${branch}`;
+				try {
+					const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+					if (saved && Date.now() - saved.at < 300_000) return saved.files;
+				} catch {}
+				try {
+					const res = await fetch(`https://api.github.com/repos/${owner}/${name}/git/trees/${branch}?recursive=1`);
+					if (!res.ok) return null;
+					const files: string[] = (await res.json()).tree.map((f: any) => f.path).filter((p: string) => p.endsWith('.org'));
+					try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), files })); } catch {}
+					return files;
+				} catch {
+					return null;
+				}
+			}
+
+			function drawList(nodes: Node[], current: string): HTMLUListElement {
+				const ul = document.createElement('ul');
+				for (const node of nodes) {
+					const li = document.createElement('li');
+					const item = document.createElement(node.path ? 'a' : 'span');
+					item.textContent = node.label;
+					if (node.path) {
+						item.setAttribute('href', `?file=${encodeURI(node.path)}`);
+						if (node.path === current) item.setAttribute('aria-current', 'page');
+					}
+					li.append(item);
+					if (node.children.length) li.append(drawList(node.children, current));
+					ul.append(li);
+				}
+				return ul;
+			}
+
+			async function show() {
+				const files = await listFiles();
+				const file =
+					new URLSearchParams(location.search).get('file') ??
+					files?.find((f) => /^readme\.org$/i.test(f)) ??
+					'README.org';
+				const details = document.getElementById('files') as HTMLDetailsElement | null;
+				if (details) details.open = matchMedia('(min-width: 768px)').matches;
+				if (files) document.getElementById('tree')?.replaceChildren(drawList(buildTree(files), file));
+				else document.getElementById('tree')?.replaceChildren('File list unavailable. Try again later.');
+				const res = await fetch(`${repo.raw}/${encodeURI(file)}`);
+				if (!res.ok) throw new Error(String(res.status));
+				content.innerHTML = await renderOrg(await res.text(), file, files, repo);
+				(document.getElementById('source') as HTMLAnchorElement).href = `${repo.blob}/${encodeURI(file)}`;
+				if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+			}
+
+			show().catch(() => {
+				content.textContent = 'Could not load this note. Use “View on GitHub” instead.';
+			});
+		</script>
+	</body>
+</html>

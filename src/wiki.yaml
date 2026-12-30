@@ -1,0 +1,10 @@
+# One block per wiki. Org files are loaded from GitHub when a page is opened.
+# link:     public GitHub repo (add /tree/<branch> for a branch other than the default)
+# filetree: enable | disable
+# draft:    true hides the wiki
+
+- title: Cyber Security
+  description: Cyber Security Notes
+  link: https://github.com/VAISHAKH-GK/cyber-security-notes/
+  filetree: enable
+  draft: false
