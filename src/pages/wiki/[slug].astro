@@ -110,26 +110,101 @@ const { wiki } = Astro.props;
 				return ul;
 			}
 
-			async function show() {
-				const files = await listFiles();
-				const file =
-					new URLSearchParams(location.search).get('file') ??
-					files?.find((f) => /^readme\.org$/i.test(f)) ??
-					'README.org';
-				const details = document.getElementById('files') as HTMLDetailsElement | null;
-				if (details) details.open = matchMedia('(min-width: 768px)').matches;
-				if (files) document.getElementById('tree')?.replaceChildren(drawList(buildTree(files), file));
-				else document.getElementById('tree')?.replaceChildren('File list unavailable. Try again later.');
-				const res = await fetch(`${repo.raw}/${encodeURI(file)}`);
-				if (!res.ok) throw new Error(String(res.status));
-				content.innerHTML = await renderOrg(await res.text(), file, files, repo);
-				(document.getElementById('source') as HTMLAnchorElement).href = `${repo.blob}/${encodeURI(file)}`;
-				if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+			const notes = new Map<string, Promise<string>>();
+			const pages = new Map<string, string>();
+			const drafts = new Set<string>();
+
+			// Keep each note for this visit, so opening it again is instant
+			function getNote(path: string) {
+				if (!notes.has(path)) {
+					const request = fetch(`${repo.raw}/${encodeURI(path)}`).then((res) => {
+						if (!res.ok) throw new Error(String(res.status));
+						return res.text();
+					});
+					request.catch(() => notes.delete(path));
+					notes.set(path, request);
+				}
+				return notes.get(path)!;
 			}
 
-			show().catch(() => {
-				content.textContent = 'Could not load this note. Use “View on GitHub” instead.';
+			// "#+DRAFT: true" above the first heading hides a note
+			const isDraft = (org: string) => /^#\+DRAFT:[ \t]*(true|t|yes|enable)\b/im.test(org.split(/^\*+ /m)[0]);
+
+			const fileList = listFiles();
+			const details = document.getElementById('files') as HTMLDetailsElement | null;
+			const wide = matchMedia('(min-width: 768px)').matches;
+			if (details) details.open = wide;
+			let visible: string[] | null = null;
+			let current = '';
+
+			const fileFromUrl = () => new URLSearchParams(location.search).get('file') ?? 'README.org';
+
+			function hideDraftLinks() {
+				content.querySelectorAll('a[href^="?file="]').forEach((a) => {
+					const path = new URL(a.getAttribute('href')!, location.href).searchParams.get('file')!;
+					if (drafts.has(path)) a.replaceWith(...a.childNodes);
+				});
+			}
+
+			function drawTree() {
+				const box = document.getElementById('tree');
+				if (!box) return;
+				if (visible) box.replaceChildren(drawList(buildTree(visible), current));
+				else box.textContent = 'File list unavailable. Try again later.';
+			}
+
+			async function show() {
+				const file = fileFromUrl();
+				current = file;
+				if (visible) drawTree();
+				if (!pages.has(file)) content.textContent = 'Loading notes…';
+				try {
+					// Fetch the note and the file list at the same time
+					const [org, files] = await Promise.all([getNote(file), fileList]);
+					if (file !== current) return;
+					if (isDraft(org)) {
+						content.textContent = 'This note is not published.';
+						return;
+					}
+					if (!pages.has(file)) pages.set(file, await renderOrg(org, file, files, repo));
+					if (file !== current) return;
+					content.innerHTML = pages.get(file)!;
+					hideDraftLinks();
+					(document.getElementById('source') as HTMLAnchorElement).href = `${repo.blob}/${encodeURI(file)}`;
+					if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+					else scrollTo(0, 0);
+				} catch {
+					if (file === current) content.textContent = 'Could not load this note. Use “View on GitHub” instead.';
+				}
+			}
+
+			// Load the other notes in the background, a few at a time, to find drafts
+			async function scan() {
+				const files = await fileList;
+				if (files) {
+					for (let i = 0; i < files.length; i += 6) {
+						await Promise.all(files.slice(i, i + 6).map(async (path) => {
+							try { if (isDraft(await getNote(path))) drafts.add(path); } catch {}
+						}));
+					}
+					visible = files.filter((path) => !drafts.has(path));
+					hideDraftLinks();
+				}
+				drawTree();
+			}
+
+			// Switch notes without reloading the page
+			root.addEventListener('click', (e) => {
+				const a = (e.target as Element).closest('a[href^="?file="]');
+				if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+				e.preventDefault();
+				history.pushState(null, '', a.getAttribute('href')!);
+				if (details && !wide) details.open = false;
+				show();
 			});
+			addEventListener('popstate', () => { if (fileFromUrl() !== current) show(); });
+
+			show().then(scan);
 		</script>
 	</body>
 </html>
