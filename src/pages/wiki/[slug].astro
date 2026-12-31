@@ -53,8 +53,8 @@ const { wiki } = Astro.props;
 	<body>
 		<Header />
 		<main>
-			<p><a href="/wiki/">← Wiki</a> · <a id="source" href={wiki.link}>View on GitHub</a></p>
-			<div class="layout" id="wiki" data-link={wiki.link}>
+			<p><a href="/wiki/">← Wiki</a> · <a id="source" href={wiki.link}>View source</a></p>
+			<div class="layout" id="wiki" data-link={wiki.link} data-provider={wiki.provider}>
 				{wiki.filetree && (
 					<aside><details id="files"><summary>Files</summary><div id="tree">Loading…</div></details></aside>
 				)}
@@ -64,28 +64,24 @@ const { wiki } = Astro.props;
 		<Footer />
 		<script>
 			import { renderOrg } from '../../lib/org';
+			import { openRepo, type Repo } from '../../lib/providers';
 			import { buildTree, type Node } from '../../lib/tree';
 
 			const root = document.getElementById('wiki')!;
 			const content = document.getElementById('content')!;
-			const [, owner, name, branch = 'HEAD'] =
-				root.dataset.link!.match(/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?(?:\/tree\/([^/]+))?\/?$/) ?? [];
-			const repo = {
-				raw: `https://raw.githubusercontent.com/${owner}/${name}/${branch}`,
-				blob: `https://github.com/${owner}/${name}/blob/${branch}`,
-			};
+			let repo: Repo;
+			const opened = openRepo(root.dataset.link!, root.dataset.provider).then((r) => (repo = r));
 
-			// GitHub allows 60 API calls an hour per visitor, so keep the file list for 5 minutes
+			// The file list is kept for 5 minutes because providers limit anonymous requests
 			async function listFiles(): Promise<string[] | null> {
-				const key = `wiki:${owner}/${name}/${branch}`;
 				try {
-					const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
-					if (saved && Date.now() - saved.at < 300_000) return saved.files;
-				} catch {}
-				try {
-					const res = await fetch(`https://api.github.com/repos/${owner}/${name}/git/trees/${branch}?recursive=1`);
-					if (!res.ok) return null;
-					const files: string[] = (await res.json()).tree.map((f: any) => f.path).filter((p: string) => p.endsWith('.org'));
+					await opened;
+					const key = `wiki:${repo.key}`;
+					try {
+						const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+						if (saved && Date.now() - saved.at < 300_000) return saved.files;
+					} catch {}
+					const files = (await repo.list()).filter((p) => p.endsWith('.org'));
 					try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), files })); } catch {}
 					return files;
 				} catch {
@@ -117,7 +113,7 @@ const { wiki } = Astro.props;
 			// Keep each note for this visit, so opening it again is instant
 			function getNote(path: string) {
 				if (!notes.has(path)) {
-					const request = fetch(`${repo.raw}/${encodeURI(path)}`).then((res) => {
+					const request = opened.then(() => fetch(repo.raw(path))).then((res) => {
 						if (!res.ok) throw new Error(String(res.status));
 						return res.text();
 					});
@@ -170,11 +166,11 @@ const { wiki } = Astro.props;
 					if (file !== current) return;
 					content.innerHTML = pages.get(file)!;
 					hideDraftLinks();
-					(document.getElementById('source') as HTMLAnchorElement).href = `${repo.blob}/${encodeURI(file)}`;
+					(document.getElementById('source') as HTMLAnchorElement).href = repo.blob(file);
 					if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
 					else scrollTo(0, 0);
 				} catch {
-					if (file === current) content.textContent = 'Could not load this note. Use “View on GitHub” instead.';
+					if (file === current) content.textContent = 'Could not load this note. Use “View source” instead.';
 				}
 			}
 

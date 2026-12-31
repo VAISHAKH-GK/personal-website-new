@@ -1,5 +1,6 @@
 # One block per wiki. Org files are loaded from GitHub when a page is opened.
-# link:     public GitHub repo (add /tree/<branch> for a branch other than the default)
+# link:     public repo on GitHub, GitLab, Codeberg, Gitea/Forgejo, Bitbucket or Azure DevOps
+# provider: only for self-hosted servers on other domains: gitlab | gitea
 # filetree: enable | disable
 # draft:    true hides the wiki
 

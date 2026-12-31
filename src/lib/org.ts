@@ -1,6 +1,7 @@
 import GithubSlugger from 'github-slugger';
 import bash from 'highlight.js/lib/languages/bash';
 import { common } from 'lowlight';
+import type { Repo } from './providers';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
@@ -20,7 +21,6 @@ const shell: typeof bash = (hljs) => {
 	return lang;
 };
 
-export type Repo = { raw: string; blob: string };
 
 // Also accept ``` fences written inside org files
 const clean = (org: string) =>
@@ -63,8 +63,8 @@ export async function renderOrg(org: string, file: string, files: string[] | nul
 				const readme = `${path.replace(/\/?$/, '/')}README.org`.replace(/^\//, '');
 				if (files?.includes(readme)) path = readme;
 				const frag = anchor ? slugOf(anchor.replace(/^[*#]/, '')) : hash;
-				if (attr === 'src') p.src = `${repo.raw}/${path}`;
-				else if (!path.endsWith('.org')) p.href = `${repo.blob}/${path}`;
+				if (attr === 'src') p.src = repo.raw(path);
+				else if (!path.endsWith('.org')) p.href = repo.blob(path);
 				else if (files && !files.includes(path)) node.tagName = 'span';
 				else p.href = `?file=${encodeURI(path)}${frag ? `#${frag}` : ''}`;
 			}
